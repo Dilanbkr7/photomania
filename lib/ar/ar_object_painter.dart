@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/ar_object.dart';
 import '../models/gps_metadata.dart';
+import '../services/tourist_place_service.dart';
 import 'ar_3d_math.dart';
 
 /// Paints all placed AR objects onto a [Canvas]. Used BOTH for the live 60fps
@@ -33,8 +34,12 @@ class ArScenePainter extends CustomPainter {
     if (baseUnit <= 0) return;
 
     for (final obj in objects) {
-      final parallaxX = applyParallax ? orientation.yaw * size.width * 0.035 : 0.0;
-      final parallaxY = applyParallax ? orientation.pitch * size.height * 0.035 : 0.0;
+      final parallaxX = applyParallax
+          ? orientation.yaw * size.width * 0.035
+          : 0.0;
+      final parallaxY = applyParallax
+          ? orientation.pitch * size.height * 0.035
+          : 0.0;
 
       final center = Offset(
         obj.normalizedX * size.width + parallaxX,
@@ -93,7 +98,15 @@ void _paintObject({
     case ArObjectType.saturn:
       _paintSaturn3d(canvas, objSize, orientation, phase, alpha);
     case ArObjectType.gpsPin:
-      _paintGpsPin3d(canvas, objSize, orientation, phase, alpha, gps, obj.customLabel);
+      _paintGpsPin3d(
+        canvas,
+        objSize,
+        orientation,
+        phase,
+        alpha,
+        gps,
+        obj.customLabel,
+      );
     case ArObjectType.robotBuddy:
       _paintRobotBuddy(canvas, objSize, orientation, phase, alpha);
     case ArObjectType.crown:
@@ -102,6 +115,16 @@ void _paintObject({
       _paintCyberVisor(canvas, objSize, phase, alpha);
     case ArObjectType.hudCard:
       _paintHudCard(canvas, objSize, orientation, gps, obj.customLabel, alpha);
+    case ArObjectType.touristSign:
+      _paintTouristSign(canvas, objSize, orientation, phase, alpha, gps);
+    case ArObjectType.glasses:
+      _paintGlasses(canvas, objSize, phase, alpha);
+    case ArObjectType.beardMustache:
+      _paintBeardMustache(canvas, objSize, alpha);
+    case ArObjectType.piratePatch:
+      _paintPiratePatch(canvas, objSize, alpha);
+    case ArObjectType.cowboyHat:
+      _paintCowboyHat(canvas, objSize, alpha);
   }
 }
 
@@ -118,7 +141,13 @@ void _paintHoloCube3d(
   final origin = Offset(0, floatY);
 
   // Soft ground shadow ellipse
-  _paintGroundShadow(canvas, Offset(0, size * 0.56), size * 0.42, size * 0.12, alpha);
+  _paintGroundShadow(
+    canvas,
+    Offset(0, size * 0.56),
+    size * 0.42,
+    size * 0.12,
+    alpha,
+  );
 
   const vertices = <Vec3>[
     Vec3(-1, -1, -1),
@@ -213,7 +242,13 @@ void _paintCrystal3d(
   final floatY = math.sin(phase * 2 * math.pi) * size * 0.05;
   final origin = Offset(0, floatY);
 
-  _paintGroundShadow(canvas, Offset(0, size * 0.58), size * 0.36, size * 0.1, alpha);
+  _paintGroundShadow(
+    canvas,
+    Offset(0, size * 0.58),
+    size * 0.36,
+    size * 0.1,
+    alpha,
+  );
 
   const vertices = <Vec3>[
     Vec3(0, -1.35, 0), // top apex
@@ -256,10 +291,9 @@ void _paintCrystal3d(
     });
 
   for (final face in sorted) {
-    final normal =
-        (rotated[face[1]] - rotated[face[0]])
-            .cross(rotated[face[2]] - rotated[face[0]])
-            .normalized();
+    final normal = (rotated[face[1]] - rotated[face[0]])
+        .cross(rotated[face[2]] - rotated[face[0]])
+        .normalized();
     final shade = (normal.dot(lightDir).abs() * 0.75 + 0.25).clamp(0.2, 1.0);
 
     final path = Path()
@@ -302,7 +336,13 @@ void _paintSaturn3d(
   final center = Offset(0, floatY);
   final planetRadius = size * 0.31;
 
-  _paintGroundShadow(canvas, Offset(0, size * 0.54), size * 0.45, size * 0.11, alpha);
+  _paintGroundShadow(
+    canvas,
+    Offset(0, size * 0.54),
+    size * 0.45,
+    size * 0.11,
+    alpha,
+  );
 
   final ringTiltX = 1.15 + orientation.pitch * 0.45;
   final ringTiltZ = -0.32 + orientation.roll * 0.45;
@@ -410,7 +450,8 @@ void _paintGpsPin3d(
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = (size * 0.018).clamp(1.2, 7.0)
-        ..color = const Color(0xFF34D399).withValues(alpha: (1.0 - t) * 0.8 * alpha),
+        ..color = const Color(0xFF34D399)
+            .withValues(alpha: (1.0 - t) * 0.8 * alpha),
     );
   }
 
@@ -440,7 +481,12 @@ void _paintGpsPin3d(
     )
     ..close();
 
-  final bounds = Rect.fromLTWH(-headRadius, pinTop.dy - headRadius, headRadius * 2, size * 0.85);
+  final bounds = Rect.fromLTWH(
+    -headRadius,
+    pinTop.dy - headRadius,
+    headRadius * 2,
+    size * 0.85,
+  );
   canvas.drawPath(
     path,
     Paint()
@@ -499,7 +545,13 @@ void _paintRobotBuddy(
   final bob = math.sin(phase * 2 * math.pi) * size * 0.045;
   final center = Offset(0, bob);
 
-  _paintGroundShadow(canvas, Offset(0, size * 0.56), size * 0.34, size * 0.09, alpha);
+  _paintGroundShadow(
+    canvas,
+    Offset(0, size * 0.56),
+    size * 0.34,
+    size * 0.09,
+    alpha,
+  );
 
   // Thruster glow under robot
   final flameH = size * (0.14 + 0.04 * math.sin(phase * 8 * math.pi));
@@ -573,7 +625,8 @@ void _paintRobotBuddy(
   // Glowing cyan eyes shifting subtly with device yaw/pitch
   final eyeShiftX = orientation.yaw.clamp(-0.6, 0.6) * size * 0.05;
   final eyeShiftY = orientation.pitch.clamp(-0.6, 0.6) * size * 0.03;
-  final eyePaint = Paint()..color = const Color(0xFF00E5FF).withValues(alpha: alpha);
+  final eyePaint = Paint()
+    ..color = const Color(0xFF00E5FF).withValues(alpha: alpha);
   canvas.drawCircle(
     Offset(-size * 0.11 + eyeShiftX, center.dy - size * 0.02 + eyeShiftY),
     size * 0.052,
@@ -644,7 +697,11 @@ void _paintCrown(Canvas canvas, double size, double alpha) {
 
   // Crown base band
   final bandRect = RRect.fromRectAndRadius(
-    Rect.fromCenter(center: Offset(0, h * 0.36), width: w * 0.88, height: h * 0.16),
+    Rect.fromCenter(
+      center: Offset(0, h * 0.36),
+      width: w * 0.88,
+      height: h * 0.16,
+    ),
     Radius.circular(size * 0.04),
   );
   canvas.drawRRect(
@@ -777,15 +834,33 @@ void _paintHudCard(
     ..strokeWidth = (size * 0.026).clamp(2.0, 10.0)
     ..strokeCap = StrokeCap.square
     ..color = const Color(0xFF00E5FF).withValues(alpha: alpha);
-  canvas.drawLine(rect.topLeft, rect.topLeft + Offset(cornerLen, 0), accentPaint);
-  canvas.drawLine(rect.topLeft, rect.topLeft + Offset(0, cornerLen), accentPaint);
-  canvas.drawLine(rect.bottomRight, rect.bottomRight - Offset(cornerLen, 0), accentPaint);
-  canvas.drawLine(rect.bottomRight, rect.bottomRight - Offset(0, cornerLen), accentPaint);
+  canvas.drawLine(
+    rect.topLeft,
+    rect.topLeft + Offset(cornerLen, 0),
+    accentPaint,
+  );
+  canvas.drawLine(
+    rect.topLeft,
+    rect.topLeft + Offset(0, cornerLen),
+    accentPaint,
+  );
+  canvas.drawLine(
+    rect.bottomRight,
+    rect.bottomRight - Offset(cornerLen, 0),
+    accentPaint,
+  );
+  canvas.drawLine(
+    rect.bottomRight,
+    rect.bottomRight - Offset(0, cornerLen),
+    accentPaint,
+  );
 
   final title = (customLabel != null && customLabel.isNotEmpty)
       ? customLabel.toUpperCase()
       : 'AR TELEMETRY';
-  final coords = gps != null ? 'GPS: ${gps.formattedShort}' : 'GPS: BUSCANDO...';
+  final coords = gps != null
+      ? 'GPS: ${gps.formattedShort}'
+      : 'GPS: BUSCANDO...';
   final tilt =
       'PITCH ${orientation.pitchDegrees.toStringAsFixed(0)}°  •  ROLL ${orientation.rollDegrees.toStringAsFixed(0)}°';
 
@@ -914,10 +989,26 @@ void _paintSelectionReticle(Canvas canvas, double size, Color accent) {
 
   // 4 corner brackets
   final corners = <List<Offset>>[
-    [Offset(-half, -half + corner), Offset(-half, -half), Offset(-half + corner, -half)],
-    [Offset(half - corner, -half), Offset(half, -half), Offset(half, -half + corner)],
-    [Offset(half, half - corner), Offset(half, half), Offset(half - corner, half)],
-    [Offset(-half + corner, half), Offset(-half, half), Offset(-half, half - corner)],
+    [
+      Offset(-half, -half + corner),
+      Offset(-half, -half),
+      Offset(-half + corner, -half),
+    ],
+    [
+      Offset(half - corner, -half),
+      Offset(half, -half),
+      Offset(half, -half + corner),
+    ],
+    [
+      Offset(half, half - corner),
+      Offset(half, half),
+      Offset(half - corner, half),
+    ],
+    [
+      Offset(-half + corner, half),
+      Offset(-half, half),
+      Offset(-half, half - corner),
+    ],
   ];
 
   for (final pts in corners) {
@@ -931,15 +1022,14 @@ void _paintSelectionReticle(Canvas canvas, double size, Color accent) {
 
 /// Optional perspective AR scanning floor grid that tilts smoothly with device sensors.
 class ArPlaneGridPainter extends CustomPainter {
-  const ArPlaneGridPainter({
-    required this.orientation,
-  });
+  const ArPlaneGridPainter({required this.orientation});
 
   final ArOrientation orientation;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final horizonY = size.height * (0.56 + orientation.pitch * 0.14).clamp(0.35, 0.75);
+    final horizonY =
+        size.height * (0.56 + orientation.pitch * 0.14).clamp(0.35, 0.75);
     final vanishX = size.width * (0.5 + orientation.yaw * 0.12).clamp(0.2, 0.8);
 
     canvas.save();
@@ -957,7 +1047,11 @@ class ArPlaneGridPainter extends CustomPainter {
       final t = i / rows;
       final y = horizonY + (t * t) * (size.height - horizonY);
       paint.color = const Color(0xFF00E5FF).withValues(alpha: 0.08 + t * 0.18);
-      canvas.drawLine(Offset(-size.width * 0.2, y), Offset(size.width * 1.2, y), paint);
+      canvas.drawLine(
+        Offset(-size.width * 0.2, y),
+        Offset(size.width * 1.2, y),
+        paint,
+      );
     }
 
     // Radial perspective lines converging at vanishing point
@@ -981,4 +1075,457 @@ class ArPlaneGridPainter extends CustomPainter {
         oldDelegate.orientation.yaw != orientation.yaw ||
         oldDelegate.orientation.roll != orientation.roll;
   }
+}
+
+// =============================================================================
+// Accesorios PHOTOMANIA
+// Todos se dibujan centrados en (0, 0) y escalados con [size], igual que la
+// Corona y las Gafas Cyber, para que el gesto de mover/escalar/rotar y el
+// renderizado del JPEG final funcionen sin cambios en el resto del motor.
+// =============================================================================
+
+/// 9) Gafas clásicas: montura oscura con lentes ahumados y reflejo animado.
+void _paintGlasses(Canvas canvas, double size, double phase, double alpha) {
+  final lensW = size * 0.40;
+  final lensH = size * 0.30;
+  final lensGap = size * 0.12;
+  final leftCenter = Offset(-(lensW + lensGap) / 2, 0);
+  final rightCenter = Offset((lensW + lensGap) / 2, 0);
+  final stroke = (size * 0.045).clamp(2.0, 16.0);
+
+  final frame = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = stroke
+    ..strokeJoin = StrokeJoin.round
+    ..strokeCap = StrokeCap.round
+    ..color = const Color(0xFF1B1B1F).withValues(alpha: alpha);
+
+  for (final c in [leftCenter, rightCenter]) {
+    final lens = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: c, width: lensW, height: lensH),
+      Radius.circular(lensH * 0.42),
+    );
+    // Lente ahumado con degradado
+    canvas.drawRRect(
+      lens,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF263238).withValues(alpha: 0.80 * alpha),
+            const Color(0xFF546E7A).withValues(alpha: 0.55 * alpha),
+          ],
+        ).createShader(lens.outerRect),
+    );
+    // Reflejo diagonal que recorre el lente
+    final sweep = (-0.6 + (phase * 1.2 % 1.0) * 1.2) * lensW;
+    canvas.save();
+    canvas.clipRRect(lens);
+    canvas.drawLine(
+      Offset(c.dx + sweep - lensH * 0.5, c.dy + lensH * 0.6),
+      Offset(c.dx + sweep + lensH * 0.5, c.dy - lensH * 0.6),
+      Paint()
+        ..strokeWidth = size * 0.05
+        ..color = Colors.white.withValues(alpha: 0.30 * alpha),
+    );
+    canvas.restore();
+    canvas.drawRRect(lens, frame);
+  }
+
+  // Puente entre lentes
+  final bridge = Path()
+    ..moveTo(leftCenter.dx + lensW / 2, -lensH * 0.12)
+    ..quadraticBezierTo(
+      0,
+      -lensH * 0.42,
+      rightCenter.dx - lensW / 2,
+      -lensH * 0.12,
+    );
+  canvas.drawPath(bridge, frame);
+
+  // Patillas (inicio visible de las varillas)
+  canvas.drawLine(
+    Offset(leftCenter.dx - lensW / 2, -lensH * 0.22),
+    Offset(leftCenter.dx - lensW / 2 - size * 0.08, -lensH * 0.30),
+    frame,
+  );
+  canvas.drawLine(
+    Offset(rightCenter.dx + lensW / 2, -lensH * 0.22),
+    Offset(rightCenter.dx + lensW / 2 + size * 0.08, -lensH * 0.30),
+    frame,
+  );
+}
+
+/// 10) Barba y bigote: bigote con puntas curvas sobre una barba en forma de U.
+void _paintBeardMustache(Canvas canvas, double size, double alpha) {
+  final w = size * 0.80;
+  final h = size * 0.86;
+  final top = -h * 0.42;
+
+  // Barba: contorno de mandíbula con hueco para la boca
+  final beard = Path()
+    ..moveTo(-w * 0.50, top)
+    ..cubicTo(-w * 0.52, h * 0.20, -w * 0.28, h * 0.50, 0, h * 0.52)
+    ..cubicTo(w * 0.28, h * 0.50, w * 0.52, h * 0.20, w * 0.50, top)
+    ..lineTo(w * 0.38, top)
+    ..cubicTo(w * 0.36, -h * 0.02, w * 0.20, h * 0.10, 0, h * 0.10)
+    ..cubicTo(-w * 0.20, h * 0.10, -w * 0.36, -h * 0.02, -w * 0.38, top)
+    ..close();
+  final beardBounds = Rect.fromCenter(center: Offset.zero, width: w, height: h);
+  canvas.drawPath(
+    beard,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          const Color(0xFF6D4C41).withValues(alpha: alpha),
+          const Color(0xFF4E342E).withValues(alpha: alpha),
+          const Color(0xFF3E2723).withValues(alpha: alpha),
+        ],
+      ).createShader(beardBounds),
+  );
+
+  // Textura de pelo: trazos cortos
+  final hair = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = (size * 0.012).clamp(1.0, 5.0)
+    ..color = const Color(0xFF8D6E63).withValues(alpha: 0.55 * alpha);
+  for (var i = 0; i < 9; i++) {
+    final t = (i - 4) / 4.0; // -1..1
+    final x = t * w * 0.36;
+    final yStart = h * 0.18 + (1 - t * t) * h * 0.16;
+    canvas.drawLine(
+      Offset(x, yStart),
+      Offset(x * 0.94, yStart + h * 0.10),
+      hair,
+    );
+  }
+
+  // Bigote: dos lóbulos con puntas enroscadas
+  final mustache = Path()
+    ..moveTo(0, -h * 0.20)
+    ..cubicTo(-w * 0.12, -h * 0.30, -w * 0.32, -h * 0.24, -w * 0.40, -h * 0.12)
+    ..cubicTo(-w * 0.46, -h * 0.04, -w * 0.56, -h * 0.10, -w * 0.54, -h * 0.20)
+    ..cubicTo(-w * 0.50, -h * 0.06, -w * 0.30, -h * 0.02, -w * 0.14, -h * 0.08)
+    ..quadraticBezierTo(0, -h * 0.12, w * 0.14, -h * 0.08)
+    ..cubicTo(w * 0.30, -h * 0.02, w * 0.50, -h * 0.06, w * 0.54, -h * 0.20)
+    ..cubicTo(w * 0.56, -h * 0.10, w * 0.46, -h * 0.04, w * 0.40, -h * 0.12)
+    ..cubicTo(w * 0.32, -h * 0.24, w * 0.12, -h * 0.30, 0, -h * 0.20)
+    ..close();
+  canvas.drawPath(
+    mustache,
+    Paint()..color = const Color(0xFF3E2723).withValues(alpha: alpha),
+  );
+  canvas.drawPath(
+    mustache,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (size * 0.010).clamp(1.0, 4.0)
+      ..color = const Color(0xFF8D6E63).withValues(alpha: 0.7 * alpha),
+  );
+}
+
+/// 11) Parche pirata: parche negro con calavera y cinta diagonal.
+void _paintPiratePatch(Canvas canvas, double size, double alpha) {
+  final strapPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = (size * 0.05).clamp(2.0, 18.0)
+    ..color = const Color(0xFF212121).withValues(alpha: alpha);
+
+  // Cinta que cruza la frente
+  canvas.drawLine(
+    Offset(-size * 0.58, -size * 0.26),
+    Offset(size * 0.58, size * 0.10),
+    strapPaint,
+  );
+
+  // Parche ovalado sobre el ojo derecho del encuadre
+  final patchCenter = Offset(size * 0.18, size * 0.02);
+  final patchRect = Rect.fromCenter(
+    center: patchCenter,
+    width: size * 0.40,
+    height: size * 0.32,
+  );
+  canvas.drawOval(
+    patchRect,
+    Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.3, -0.4),
+        radius: 0.9,
+        colors: [
+          const Color(0xFF424242).withValues(alpha: alpha),
+          const Color(0xFF000000).withValues(alpha: alpha),
+        ],
+      ).createShader(patchRect),
+  );
+  canvas.drawOval(
+    patchRect,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (size * 0.014).clamp(1.0, 5.0)
+      ..color = const Color(0xFF616161).withValues(alpha: alpha),
+  );
+
+  // Calavera simple en el centro del parche
+  final skull = Paint()..color = Colors.white.withValues(alpha: 0.88 * alpha);
+  canvas.drawCircle(
+    patchCenter.translate(0, -size * 0.018),
+    size * 0.055,
+    skull,
+  );
+  canvas.drawRect(
+    Rect.fromCenter(
+      center: patchCenter.translate(0, size * 0.040),
+      width: size * 0.06,
+      height: size * 0.035,
+    ),
+    skull,
+  );
+  final eyes = Paint()..color = Colors.black.withValues(alpha: alpha);
+  canvas.drawCircle(
+    patchCenter.translate(-size * 0.020, -size * 0.020),
+    size * 0.014,
+    eyes,
+  );
+  canvas.drawCircle(
+    patchCenter.translate(size * 0.020, -size * 0.020),
+    size * 0.014,
+    eyes,
+  );
+}
+
+/// 12) Sombrero vaquero: ala curvada, copa con hendidura y cinta.
+void _paintCowboyHat(Canvas canvas, double size, double alpha) {
+  final w = size * 1.12;
+  final h = size * 0.70;
+
+  final leather = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      const Color(0xFFD7A86E).withValues(alpha: alpha),
+      const Color(0xFFA9773F).withValues(alpha: alpha),
+      const Color(0xFF7B5124).withValues(alpha: alpha),
+    ],
+  );
+  final bounds = Rect.fromCenter(center: Offset.zero, width: w, height: h);
+
+  // Sombra suave del ala
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: Offset(0, h * 0.30),
+      width: w * 0.96,
+      height: h * 0.22,
+    ),
+    Paint()
+      ..color = Colors.black.withValues(alpha: 0.25 * alpha)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, size * 0.03),
+  );
+
+  // Ala con los extremos levantados
+  final brim = Path()
+    ..moveTo(-w * 0.50, h * 0.02)
+    ..quadraticBezierTo(-w * 0.40, h * 0.30, 0, h * 0.30)
+    ..quadraticBezierTo(w * 0.40, h * 0.30, w * 0.50, h * 0.02)
+    ..quadraticBezierTo(w * 0.36, h * 0.16, 0, h * 0.16)
+    ..quadraticBezierTo(-w * 0.36, h * 0.16, -w * 0.50, h * 0.02)
+    ..close();
+
+  // Copa con hendidura superior
+  final crown = Path()
+    ..moveTo(-w * 0.26, h * 0.18)
+    ..cubicTo(-w * 0.30, -h * 0.10, -w * 0.26, -h * 0.38, -w * 0.14, -h * 0.40)
+    ..quadraticBezierTo(0, -h * 0.30, w * 0.14, -h * 0.40)
+    ..cubicTo(w * 0.26, -h * 0.38, w * 0.30, -h * 0.10, w * 0.26, h * 0.18)
+    ..close();
+
+  final fill = Paint()..shader = leather.createShader(bounds);
+  canvas.drawPath(crown, fill);
+  canvas.drawPath(brim, fill);
+
+  final outline = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = (size * 0.016).clamp(1.2, 6.0)
+    ..strokeJoin = StrokeJoin.round
+    ..color = const Color(0xFF4E342E).withValues(alpha: 0.9 * alpha);
+  canvas.drawPath(crown, outline);
+  canvas.drawPath(brim, outline);
+
+  // Cinta de la copa
+  final band = Path()
+    ..moveTo(-w * 0.27, h * 0.04)
+    ..quadraticBezierTo(0, h * 0.10, w * 0.27, h * 0.04)
+    ..lineTo(w * 0.265, h * 0.14)
+    ..quadraticBezierTo(0, h * 0.20, -w * 0.265, h * 0.14)
+    ..close();
+  canvas.drawPath(
+    band,
+    Paint()..color = const Color(0xFF3E2723).withValues(alpha: alpha),
+  );
+  // Hebilla dorada
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(w * 0.14, h * 0.11),
+        width: w * 0.06,
+        height: h * 0.08,
+      ),
+      Radius.circular(size * 0.01),
+    ),
+    Paint()..color = const Color(0xFFFFCA28).withValues(alpha: alpha),
+  );
+}
+
+/// 13) Letrero turístico AR en 3D: un panel flotante con perspectiva real
+/// (rota con el giroscopio y el acelerómetro) que muestra el lugar turístico
+/// más cercano, la distancia y una recomendación calculada con el GPS.
+void _paintTouristSign(
+  Canvas canvas,
+  double size,
+  ArOrientation orientation,
+  double phase,
+  double alpha,
+  GpsMetadata? gps,
+) {
+  final rec = const TouristPlaceService().recommend(gps);
+  final bob = math.sin(phase * 2 * math.pi) * size * 0.035;
+  final w = size * 1.36;
+  final h = size * 0.62;
+  final panelCenter = Offset(0, -size * 0.14 + bob);
+
+  // Sombra en el "suelo" y poste
+  _paintGroundShadow(
+    canvas,
+    Offset(0, size * 0.56),
+    size * 0.30,
+    size * 0.08,
+    alpha,
+  );
+  canvas.drawLine(
+    Offset(0, panelCenter.dy + h / 2),
+    Offset(0, size * 0.54),
+    Paint()
+      ..strokeWidth = size * 0.05
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF455A64).withValues(alpha: alpha),
+  );
+
+  // Perspectiva 3D: el panel gira según la orientación del teléfono.
+  canvas.save();
+  canvas.translate(panelCenter.dx, panelCenter.dy);
+  final m = Matrix4.identity()
+    ..setEntry(3, 2, 0.9 / size)
+    ..rotateY(
+      (orientation.yaw * 0.8 + math.sin(phase * 2 * math.pi) * 0.18).clamp(
+        -0.9,
+        0.9,
+      ),
+    )
+    ..rotateX((-orientation.pitch * 0.35).clamp(-0.5, 0.5));
+  canvas.transform(m.storage);
+
+  final rect = Rect.fromCenter(center: Offset.zero, width: w, height: h);
+  final rrect = RRect.fromRectAndRadius(rect, Radius.circular(size * 0.08));
+
+  // Brillo exterior (glow)
+  canvas.drawRRect(
+    rrect,
+    Paint()
+      ..color = const Color(0xFF00E676).withValues(alpha: 0.35 * alpha)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, size * 0.06),
+  );
+  // Panel con degradado
+  canvas.drawRRect(
+    rrect,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF004D40).withValues(alpha: 0.92 * alpha),
+          const Color(0xFF00695C).withValues(alpha: 0.88 * alpha),
+          const Color(0xFF01579B).withValues(alpha: 0.90 * alpha),
+        ],
+      ).createShader(rect),
+  );
+  canvas.drawRRect(
+    rrect,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (size * 0.018).clamp(1.2, 6.0)
+      ..color = const Color(0xFF69F0AE).withValues(alpha: alpha),
+  );
+
+  // Barrido de luz holográfico
+  final sweepX = (-0.6 + (phase * 1.5 % 1.0) * 1.2) * w;
+  canvas.save();
+  canvas.clipRRect(rrect);
+  canvas.drawLine(
+    Offset(sweepX - h * 0.5, h * 0.6),
+    Offset(sweepX + h * 0.5, -h * 0.6),
+    Paint()
+      ..strokeWidth = size * 0.07
+      ..color = Colors.white.withValues(alpha: 0.16 * alpha),
+  );
+  canvas.restore();
+
+  // Textos
+  final pad = w * 0.07;
+  final textW = w - pad * 2;
+  final title = rec?.place.name ?? 'Buscando GPS…';
+  final distance = rec == null
+      ? 'Activa la ubicación'
+      : 'a ${rec.formattedDistance}';
+  final message = rec?.message ?? 'para ver el lugar más cercano';
+
+  _drawText(
+    canvas,
+    'LUGAR MÁS CERCANO',
+    Offset(-w / 2 + pad, -h / 2 + h * 0.08),
+    maxWidth: textW,
+    style: TextStyle(
+      fontSize: (size * 0.062).clamp(6.0, 34.0),
+      fontWeight: FontWeight.w700,
+      letterSpacing: 1.2,
+      color: const Color(0xFFB9F6CA).withValues(alpha: alpha),
+    ),
+  );
+  _drawText(
+    canvas,
+    title,
+    Offset(-w / 2 + pad, -h / 2 + h * 0.24),
+    maxWidth: textW,
+    style: TextStyle(
+      fontSize: (size * 0.125).clamp(9.0, 64.0),
+      fontWeight: FontWeight.w800,
+      color: Colors.white.withValues(alpha: alpha),
+    ),
+  );
+  _drawText(
+    canvas,
+    distance,
+    Offset(-w / 2 + pad, -h / 2 + h * 0.52),
+    maxWidth: textW,
+    style: TextStyle(
+      fontSize: (size * 0.088).clamp(7.0, 46.0),
+      fontWeight: FontWeight.w700,
+      color: const Color(0xFFFFD54F).withValues(alpha: alpha),
+    ),
+  );
+  _drawText(
+    canvas,
+    message,
+    Offset(-w / 2 + pad, -h / 2 + h * 0.74),
+    maxWidth: textW,
+    style: TextStyle(
+      fontSize: (size * 0.064).clamp(6.0, 34.0),
+      fontWeight: FontWeight.w500,
+      color: Colors.white.withValues(alpha: 0.9 * alpha),
+    ),
+  );
+  canvas.restore();
 }

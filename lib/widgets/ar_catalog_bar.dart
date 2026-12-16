@@ -13,17 +13,28 @@ class ArCatalogBar extends StatelessWidget {
   final ValueChanged<ArObjectType> onAddObject;
   final Set<ArObjectType> activeTypes;
 
+  /// Letrero turístico AR primero, luego accesorios (gafas, barba, parche, corona, sombrero...) y luego
+  /// los objetos 3D originales.
+  static final List<ArObjectType> orderedTypes = [
+    ArObjectType.touristSign,
+    ...ArObjectType.values.where((t) => t.isAccessory),
+    ...ArObjectType.values.where(
+      (t) => !t.isAccessory && t != ArObjectType.touristSign,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final types = orderedTypes;
     return SizedBox(
       height: 78,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        itemCount: ArObjectType.values.length,
+        itemCount: types.length,
         separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
-          final type = ArObjectType.values[index];
+          final type = types[index];
           final isActive = activeTypes.contains(type);
 
           return InkWell(

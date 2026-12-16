@@ -50,6 +50,9 @@ enum ArObjectType {
     accentColor: Color(0xFFFFD54F),
     is3dMesh: false,
     defaultScale: 1.0,
+    isAccessory: true,
+    hitWidth: 0.9,
+    hitHeight: 0.6,
   ),
   cyberVisor(
     id: 'cyber_visor',
@@ -58,6 +61,9 @@ enum ArObjectType {
     accentColor: Color(0xFFFF2A85),
     is3dMesh: false,
     defaultScale: 1.05,
+    isAccessory: true,
+    hitWidth: 1.0,
+    hitHeight: 0.4,
   ),
   hudCard(
     id: 'hud_card',
@@ -66,6 +72,70 @@ enum ArObjectType {
     accentColor: Color(0xFF00E5FF),
     is3dMesh: false,
     defaultScale: 1.1,
+    hitWidth: 1.3,
+    hitHeight: 0.6,
+  ),
+
+  /// Letrero AR turístico: muestra el lugar más cercano según el GPS
+  /// (regla de negocio en services/tourist_place_service.dart).
+  touristSign(
+    id: 'tourist_sign',
+    label: 'Letrero turístico',
+    icon: Icons.signpost_outlined,
+    accentColor: Color(0xFF00E676),
+    is3dMesh: true,
+    defaultScale: 1.15,
+    hitWidth: 1.4,
+    hitHeight: 1.1,
+  ),
+
+  // ---------------------------------------------------------------------------
+  // Accesorios turísticos PHOTOMANIA (colocación manual, sin seguimiento facial).
+  // Se dibujan con vectores en ar_object_painter.dart, igual que Corona y Gafas Cyber.
+  // ---------------------------------------------------------------------------
+  glasses(
+    id: 'glasses',
+    label: 'Gafas',
+    icon: Icons.face_retouching_natural,
+    accentColor: Color(0xFF90CAF9),
+    is3dMesh: false,
+    defaultScale: 1.0,
+    isAccessory: true,
+    hitWidth: 1.05,
+    hitHeight: 0.42,
+  ),
+  beardMustache(
+    id: 'beard_mustache',
+    label: 'Barba y bigote',
+    icon: Icons.face_6,
+    accentColor: Color(0xFFA1887F),
+    is3dMesh: false,
+    defaultScale: 1.0,
+    isAccessory: true,
+    hitWidth: 0.9,
+    hitHeight: 0.95,
+  ),
+  piratePatch(
+    id: 'pirate_patch',
+    label: 'Parche pirata',
+    icon: Icons.visibility_off_outlined,
+    accentColor: Color(0xFFEF5350),
+    is3dMesh: false,
+    defaultScale: 1.0,
+    isAccessory: true,
+    hitWidth: 1.2,
+    hitHeight: 0.6,
+  ),
+  cowboyHat(
+    id: 'cowboy_hat',
+    label: 'Sombrero vaquero',
+    icon: Icons.hiking,
+    accentColor: Color(0xFFD7A86E),
+    is3dMesh: false,
+    defaultScale: 1.15,
+    isAccessory: true,
+    hitWidth: 1.2,
+    hitHeight: 0.75,
   );
 
   const ArObjectType({
@@ -75,6 +145,9 @@ enum ArObjectType {
     required this.accentColor,
     required this.is3dMesh,
     required this.defaultScale,
+    this.isAccessory = false,
+    this.hitWidth = 0.95,
+    this.hitHeight = 0.95,
   });
 
   final String id;
@@ -83,6 +156,14 @@ enum ArObjectType {
   final Color accentColor;
   final bool is3dMesh;
   final double defaultScale;
+
+  /// true para accesorios de retrato (gafas, barba, parche, corona, sombrero).
+  final bool isAccessory;
+
+  /// Tamaño de la zona táctil, como fracción del tamaño base del objeto.
+  /// Permite seleccionar objetos alargados (gafas, sombrero) por sus extremos.
+  final double hitWidth;
+  final double hitHeight;
 
   static ArObjectType? fromId(String? id) {
     if (id == null) return null;
@@ -95,11 +176,7 @@ enum ArObjectType {
 
 /// Real-time 3D device orientation from accelerometer & gyroscope (in radians).
 class ArOrientation {
-  const ArOrientation({
-    this.pitch = 0.0,
-    this.yaw = 0.0,
-    this.roll = 0.0,
-  });
+  const ArOrientation({this.pitch = 0.0, this.yaw = 0.0, this.roll = 0.0});
 
   /// Forward/backward tilt (X-axis rotation in radians).
   final double pitch;

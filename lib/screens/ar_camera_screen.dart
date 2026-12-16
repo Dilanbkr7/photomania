@@ -55,6 +55,7 @@ class _ArCameraScreenState extends State<ArCameraScreen>
 
   bool _isInitializingCamera = true;
   bool _isCapturing = false;
+  bool _isStartingCamera = false;
   String? _cameraError;
 
   // AR scene state: starts with a floating 3D Holo Cube ready to explore.
@@ -108,17 +109,26 @@ class _ArCameraScreenState extends State<ArCameraScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) return;
-
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
-      controller.dispose();
-      _controller = null;
+      // Liberar la cámara y pausar sensores/GPS al salir de la app.
+      final controller = _controller;
+      if (controller != null) {
+        _controller = null;
+        controller.dispose();
+      }
+      _sensorSubscription?.cancel();
+      _sensorSubscription = null;
+      _gpsSubscription?.cancel();
+      _gpsSubscription = null;
     } else if (state == AppLifecycleState.resumed) {
-      if (_cameras.isNotEmpty) {
+      // Corrección: antes se salía de la función si el controlador era nulo,
+      // así que la cámara nunca volvía tras minimizar la app o tras el
+      // diálogo de permiso de ubicación.
+      if (_controller == null && !_isStartingCamera && _cameras.isNotEmpty) {
         _startCameraController(_cameras[_selectedCameraIndex]);
       }
+      _initSensors();
       _initGpsTracking();
     }
   }
@@ -138,13 +148,12 @@ class _ArCameraScreenState extends State<ArCameraScreen>
       return;
     }
 
-    _sensorSubscription = widget.sensorService.orientationStream().listen(
-      (orientation) {
-        if (!mounted || !_sensorsEnabled) return;
-        setState(() => _orientation = orientation);
-      },
-      onError: (_) {},
-    );
+    _sensorSubscription = widget.sensorService.orientationStream().listen((
+      orientation,
+    ) {
+      if (!mounted || !_sensorsEnabled) return;
+      setState(() => _orientation = orientation);
+    }, onError: (_) {});
   }
 
   Future<void> _initCamera() async {
@@ -161,7 +170,8 @@ class _ArCameraScreenState extends State<ArCameraScreen>
         setState(() {
           _cameras = const [];
           _isInitializingCamera = false;
-          _cameraError = 'Sin cámara detectada. Puedes importar una foto para aplicar AR.';
+          _cameraError =
+              'Sin cámara detectada. Puedes importar una foto para aplicar AR.';
         });
         return;
       }
@@ -182,6 +192,16 @@ class _ArCameraScreenState extends State<ArCameraScreen>
   }
 
   Future<void> _startCameraController(CameraDescription description) async {
+    if (_isStartingCamera) return;
+    _isStartingCamera = true;
+    try {
+      await _openCameraController(description);
+    } finally {
+      _isStartingCamera = false;
+    }
+  }
+
+  Future<void> _openCameraController(CameraDescription description) async {
     final previous = _controller;
     _controller = null;
     await previous?.dispose();
@@ -305,9 +325,12 @@ class _ArCameraScreenState extends State<ArCameraScreen>
   void _removeSelectedObject() {
     if (_selectedObjectId == null) return;
     setState(() {
-      _arObjects =
-          _arObjects.where((o) => o.instanceId != _selectedObjectId).toList();
-      _selectedObjectId = _arObjects.isNotEmpty ? _arObjects.last.instanceId : null;
+      _arObjects = _arObjects
+          .where((o) => o.instanceId != _selectedObjectId)
+          .toList();
+      _selectedObjectId = _arObjects.isNotEmpty
+          ? _arObjects.last.instanceId
+          : null;
     });
   }
 
@@ -741,9 +764,8 @@ class _ArCameraScreenState extends State<ArCameraScreen>
                               color: Colors.black.withValues(alpha: 0.6),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: const Color(
-                                  0xFF00E5FF,
-                                ).withValues(alpha: 0.5),
+                                color: const Color(0xFF00E5FF)
+                                    .withValues(alpha: 0.5),
                                 width: 1.5,
                               ),
                             ),
