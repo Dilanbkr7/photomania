@@ -19,7 +19,7 @@
 
 | Integrante | Aporte concreto | Evidencia |
 |---|---|---|
-| Diego (Dilanbkr7) | Accesorios AR, letrero turístico con GPS, selección táctil, corrección de cámara, pruebas y documentación | `lib/services/tourist_place_service.dart`, `lib/ar/ar_object_painter.dart`, `lib/models/ar_object.dart`, `lib/widgets/ar_interactive_stage.dart`, `test/widget_test.dart` / commits del repositorio |
+| Dilan Obando (Dilanbkr7) | Accesorios AR, letrero turístico con GPS, selección táctil, corrección de cámara, pruebas y documentación | `lib/services/tourist_place_service.dart`, `lib/ar/ar_object_painter.dart`, `lib/models/ar_object.dart`, `lib/widgets/ar_interactive_stage.dart`, `test/widget_test.dart` / commits del repositorio |
 
 Proyecto base: [fotos_ar_flutter](https://github.com/jzaldumbide/fotos_ar_flutter) del Ing. Juan Pablo Zaldumbide (cámara, sensores, motor AR, EXIF y almacenamiento).
 
